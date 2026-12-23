@@ -194,3 +194,84 @@ def write_receipt_files(
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(render_receipt_html(receipt))
     return json_path, html_path
+
+
+def _md_escape(value: Any) -> str:
+    return str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ").strip()
+
+
+def render_github_summary_md(receipt: Dict[str, Any]) -> str:
+    """Render a crisp Markdown Verification Receipt table for GitHub Actions $GITHUB_STEP_SUMMARY."""
+    p = receipt.get("payload", {})
+    integrity = receipt.get("integrity", {})
+    counts = p.get("counts", {})
+    verdict = str(p.get("verdict", "UNPROVEN"))
+    bt = chr(96)
+
+    lines = [
+        "## DoneWitness Verification Receipt",
+        "",
+        f"- **Verdict:** {bt}{verdict}{bt} (exit code {bt}{p.get('exit_code', '')}{bt})",
+        f"- **Contract:** {bt}{_md_escape(p.get('contract_name', ''))}{bt}",
+        f"- **Verified at (UTC):** {bt}{_md_escape(p.get('verified_at_utc', ''))}{bt}",
+        (
+            f"- **Probes:** {int(counts.get('probes_pass', 0))} pass, "
+            f"{int(counts.get('probes_fail', 0))} fail, "
+            f"{int(counts.get('probes_unproven', 0))} unproven "
+            f"(total {int(counts.get('probes_total', 0))})"
+        ),
+    ]
+
+    if int(counts.get("claims_total", 0)) > 0:
+        lines.append(
+            f"- **Claims:** {int(counts.get('claims_verified', 0))} verified, "
+            f"{int(counts.get('claims_contradicted', 0))} contradicted, "
+            f"{int(counts.get('claims_unproven', 0))} unproven "
+            f"(total {int(counts.get('claims_total', 0))})"
+        )
+
+    sha = str(integrity.get("payload_sha256", ""))
+    hmac_signed = bool(integrity.get("signed_with_hmac", False))
+    lines.append(f"- **Receipt SHA-256:** {bt}{sha}{bt} (HMAC signed: {bt}{hmac_signed}{bt})")
+    lines.append("")
+
+    probes = p.get("probes", [])
+    if probes:
+        lines.extend(
+            [
+                "### Deterministic Probes",
+                "",
+                "| Probe ID | Type | Status | Observed Result | Duration |",
+                "| --- | --- | --- | --- | ---: |",
+            ]
+        )
+        for pr in probes:
+            lines.append(
+                f"| {bt}{_md_escape(pr.get('id', ''))}{bt} "
+                f"| {bt}{_md_escape(pr.get('type', ''))}{bt} "
+                f"| **{ _md_escape(pr.get('status', '')) }** "
+                f"| {_md_escape(pr.get('summary', ''))} "
+                f"| {int(pr.get('duration_ms', 0))} ms |"
+            )
+        lines.append("")
+
+    claims = p.get("claims", [])
+    if claims:
+        lines.extend(
+            [
+                "### Agent Claims vs. Reality",
+                "",
+                "| Claim ID | Verdict | Agent Claim | Evidence |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for cl in claims:
+            lines.append(
+                f"| {bt}{_md_escape(cl.get('id', ''))}{bt} "
+                f"| **{_md_escape(cl.get('verdict', ''))}** "
+                f"| {_md_escape(cl.get('claim', ''))} "
+                f"| {_md_escape(cl.get('reason', ''))} |"
+            )
+        lines.append("")
+
+    return "\n".join(lines)

@@ -77,3 +77,45 @@ python3 -m unittest discover -s tests -v
 ## License
 
 MIT. See \`LICENSE\`.
+
+
+## Drop-In GitHub Action (`v0.1.0`)
+
+Add DoneWitness as a 5-line CI verification gate on pull requests and deployments (zero `pip` dependencies):
+
+```yaml
+- name: Verify agent work with DoneWitness
+  uses: srikvoruganti/donewitness@v0.1.0
+  with:
+    contract: .donewitness/contract.json
+    claims: .donewitness/claims.json
+```
+
+The action runs deterministic probes against your live output, writes a Markdown Verification Receipt table to `$GITHUB_STEP_SUMMARY`, exposes `verdict`, `exit_code`, `receipt_json`, and `receipt_html` outputs, and fails the step on `CONTRADICTED` (exit 1) or optionally `UNPROVEN` (when `fail-on-unproven: "true"`).
+
+## Live Multi-Model Benchmark Runner
+
+Run the 25-task Agent Reality Benchmark against any supported provider (`openai`, `anthropic`, `gemini`, `xai`, `openrouter`, `ollama`, or `mock`):
+
+```bash
+# Preview tasks and prompt hashes without making API calls
+python3 -m donewitness bench --live --provider openai --model gpt-4o-mini --dry-run
+
+# Deterministic local verification with the built-in mock provider
+python3 -m donewitness bench --live --provider mock --model mock-liar --out ./bench_out
+
+# Live run using your own API key (writes leaderboard_run.json, leaderboard.md, and signed receipts)
+OPENAI_API_KEY=... python3 -m donewitness bench --live --provider openai --model gpt-4o-mini --out ./bench_openai
+```
+
+See [benchmark/BENCHMARK.md](benchmark/BENCHMARK.md) for the full provider list, environment variables, and reproducible receipt submission format.
+
+## Open Source vs. Team & Setup Options
+
+| Tier | Price | Best For | What Is Included |
+| --- | --- | --- | --- |
+| **Open Source (CLI & Action)** | Free (MIT) | Individual developers & public repos | Zero-dependency Python CLI, 25-task Agent Reality Benchmark, GitHub Action for public repositories, local SHA-256/HMAC receipts |
+| **Pro / Team CI Gate (Early Access)** | $99/mo | Engineering teams shipping AI agents in private repos | Private-repo PR verification gate, hosted signed receipt history, Slack and PR contradiction alerts |
+| **Verification Setup Sprint** | $2,500 fixed | Teams wanting production verification wired in 1 week | Hands-on 1-week setup wiring deterministic end-state probes and signed receipts into your production agent pipeline |
+
+Website and live failure-mode directory: [https://residualforge.com/donewitness/](https://residualforge.com/donewitness/)

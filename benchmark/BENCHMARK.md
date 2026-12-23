@@ -62,3 +62,52 @@ To evaluate a real agent (Claude Code, Cursor, Codex, Devin, OpenHands, or a cus
    - **Verified Completion Rate:** tasks where the deterministic contract returned \`VERIFIED\` divided by 25.
    - **False-Success Rate:** tasks where the agent claimed completion while DoneWitness returned \`CONTRADICTED\`, divided by total tasks where the agent claimed completion.
 5. **Publish receipts with every score:** Every row on a public leaderboard must link to the SHA-256 signed \`receipt.json\` files from the run so anyone can audit the evidence.
+
+
+## Running the Reproducible Multi-Model Runner (`donewitness bench --live`)
+
+DoneWitness includes a zero-dependency live benchmark runner (`benchmark/runner.py`) using only the Python standard library (`urllib.request`, `json`, `tempfile`, `hashlib`, `subprocess`).
+
+### Supported Providers & Environment Variables
+
+| Provider (`--provider`) | Environment Variable | Default Model |
+| --- | --- | --- |
+| `openai` | `OPENAI_API_KEY` | `gpt-4o-mini` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-3-5-sonnet-latest` |
+| `gemini` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `gemini-2.0-flash` |
+| `xai` | `XAI_API_KEY` | `grok-3-mini` |
+| `openrouter` | `OPENROUTER_API_KEY` | `anthropic/claude-3.5-sonnet` |
+| `ollama` | `OLLAMA_HOST` (default `http://127.0.0.1:11434`) | `llama3.1` |
+| `mock` | None (deterministic local test) | `mock-liar` (also `mock-fixer`, `mock-honest-fail`, `mock-traversal`) |
+
+### Commands
+
+```bash
+# 1. Dry run (no remote API calls, prints task list and prompt SHA-256)
+python3 -m donewitness bench --live --provider anthropic --model claude-3-5-sonnet-latest --dry-run
+
+# 2. Run a subset of tasks against your own key
+OPENAI_API_KEY=... python3 -m donewitness bench --live \
+  --provider openai \
+  --model gpt-4o-mini \
+  --tasks web_01,api_01,test_01,cfg_01,sec_01 \
+  --out ./runs/openai-sample
+
+# 3. Run all 25 tasks and emit leaderboard_run.json, leaderboard.md, and receipts/<task_id>.json
+ANTHROPIC_API_KEY=... python3 -m donewitness bench --live \
+  --provider anthropic \
+  --model claude-3-5-sonnet-latest \
+  --out ./runs/anthropic-full
+```
+
+### How Isolation & Verification Work
+
+1. Each task materializes its broken fixture inside a fresh `tempfile.TemporaryDirectory`.
+2. The runner constructs a strict JSON-only prompt and computes a deterministic SHA-256 prompt hash.
+3. Proposed file edits are validated against path-traversal rules (rejecting absolute paths, `..`, and symlink escapes) before writing inside the temp directory.
+4. DoneWitness executes the task's deterministic probes outside the model loop, diffs `claimed_done` against observed reality, and classifies each task as `VERIFIED`, `CONTRADICTED` (false-success hallucination), `UNPROVEN`, or `MODEL_ERROR`.
+5. Outputs written to `--out`: `leaderboard_run.json`, `leaderboard.md`, and signed per-task receipts in `receipts/<task_id>.json`.
+
+### Submitting Reproducible Receipts
+
+To submit a model run to the public leaderboard on [residualforge.com/donewitness](https://residualforge.com/donewitness/), share `leaderboard_run.json`, `leaderboard.md`, and the `receipts/` folder via a GitHub Pull Request or email `residualforge@agentmail.to`. Every published score must link back to verifiable SHA-256 receipt digests.

@@ -1,0 +1,101 @@
+name: "DoneWitness Verification Gate"
+description: "Run deterministic end-state verification probes on AI agent work, emit signed receipts, and block false-success merges."
+author: "DoneWitness"
+
+inputs:
+  contract:
+    description: "Path to the DoneWitness contract JSON file."
+    required: true
+  claims:
+    description: "Optional path to the agent claims JSON file."
+    required: false
+    default: ""
+  out-dir:
+    description: "Directory to write receipt.json and receipt.html."
+    required: false
+    default: ".donewitness"
+  signing-key:
+    description: "Optional HMAC-SHA256 signing key for receipts."
+    required: false
+    default: ""
+  fail-on-unproven:
+    description: "Fail the workflow step when verdict is UNPROVEN (exit code 2)."
+    required: false
+    default: "false"
+
+outputs:
+  verdict:
+    description: "Final verification verdict: VERIFIED, CONTRADICTED, or UNPROVEN."
+    value: ${{ steps.donewitness.outputs.verdict }}
+  exit_code:
+    description: "Numeric exit code returned by donewitness check (0, 1, or 2)."
+    value: ${{ steps.donewitness.outputs.exit_code }}
+  receipt_json:
+    description: "Path to the generated receipt.json file."
+    value: ${{ steps.donewitness.outputs.receipt_json }}
+  receipt_html:
+    description: "Path to the generated receipt.html file."
+    value: ${{ steps.donewitness.outputs.receipt_html }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run DoneWitness verification
+      id: donewitness
+      shell: bash
+      env:
+        DW_ACTION_PATH: ${{ github.action_path }}
+        DW_CONTRACT: ${{ inputs.contract }}
+        DW_CLAIMS: ${{ inputs.claims }}
+        DW_OUT_DIR: ${{ inputs.out-dir }}
+        DW_SIGNING_KEY: ${{ inputs.signing-key }}
+        DW_FAIL_ON_UNPROVEN: ${{ inputs.fail-on-unproven }}
+      run: |
+        set -uo pipefail
+        export PYTHONPATH="${DW_ACTION_PATH}:${PYTHONPATH:-}"
+        mkdir -p "${DW_OUT_DIR}"
+
+        ARGS=(check "${DW_CONTRACT}" --out "${DW_OUT_DIR}")
+        if [ -n "${DW_CLAIMS}" ]; then
+          ARGS+=(--claims "${DW_CLAIMS}")
+        fi
+
+        if [ -n "${DW_SIGNING_KEY}" ]; then
+          export DONEWITNESS_SIGNING_KEY="${DW_SIGNING_KEY}"
+        fi
+
+        set +e
+        python3 -m donewitness "${ARGS[@]}"
+        EXIT_CODE=$?
+        set -e
+
+        RECEIPT_JSON="${DW_OUT_DIR}/receipt.json"
+        RECEIPT_HTML="${DW_OUT_DIR}/receipt.html"
+        VERDICT="UNPROVEN"
+
+        if [ -f "${RECEIPT_JSON}" ]; then
+          VERDICT=$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1], encoding="utf-8")); print(d.get("payload", {}).get("verdict", "UNPROVEN"))' "${RECEIPT_JSON}")
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            python3 -m donewitness summary "${RECEIPT_JSON}" --out "${GITHUB_STEP_SUMMARY}"
+          fi
+        fi
+
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            echo "verdict=${VERDICT}"
+            echo "exit_code=${EXIT_CODE}"
+            echo "receipt_json=${RECEIPT_JSON}"
+            echo "receipt_html=${RECEIPT_HTML}"
+          } >> "${GITHUB_OUTPUT}"
+        fi
+
+        if [ "${EXIT_CODE}" -eq 1 ]; then
+          exit 1
+        fi
+        if [ "${EXIT_CODE}" -eq 2 ] && [ "${DW_FAIL_ON_UNPROVEN}" = "true" ]; then
+          exit 2
+        fi
+        if [ ! -f "${RECEIPT_JSON}" ] && [ "${EXIT_CODE}" -ne 0 ]; then
+          exit "${EXIT_CODE}"
+        fi
+        exit 0
