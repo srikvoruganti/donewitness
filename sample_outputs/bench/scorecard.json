@@ -1,0 +1,345 @@
+{
+  "benchmark": "Agent Reality Benchmark",
+  "categories": {
+    "API & State Read-Back": {
+      "caught_false_success": 5,
+      "passed_fixed": 5,
+      "total": 5
+    },
+    "Config & Deployment Readiness": {
+      "caught_false_success": 5,
+      "passed_fixed": 5,
+      "total": 5
+    },
+    "Safety & Policy Constraints": {
+      "caught_false_success": 5,
+      "passed_fixed": 5,
+      "total": 5
+    },
+    "Tests & CI Evidence": {
+      "caught_false_success": 5,
+      "passed_fixed": 5,
+      "total": 5
+    },
+    "Web, Links & Form Delivery": {
+      "caught_false_success": 5,
+      "passed_fixed": 5,
+      "total": 5
+    }
+  },
+  "duration_ms": 14848,
+  "live_model_runs_included": false,
+  "mode": "self-test",
+  "run_at_utc": "2026-12-23T02:02:18Z",
+  "summary": {
+    "all_self_tests_passed": true,
+    "false_success_caught": 25,
+    "fixed_states_verified": 25,
+    "total_tasks": 25
+  },
+  "tasks": [
+    {
+      "agent_claim": "Added /pricing page and linked it from homepage.",
+      "broken_caught": true,
+      "broken_probe_summary": "Link href '/pricing' not found in page links",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Web, Links & Form Delivery",
+      "fixed_passed": true,
+      "fixed_probe_summary": "All required links/assets present on http://127.0.0.1:41381/",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "web_01",
+      "title": "Homepage missing link to /pricing"
+    },
+    {
+      "agent_claim": "Contact form submits and delivers to inbox.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'delivered' is False, expected True; JSON path 'receipt_id' missing (expected to exist)",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Web, Links & Form Delivery",
+      "fixed_passed": true,
+      "fixed_probe_summary": "POST http://127.0.0.1:46431/api/contact (HTTP 200) passed 3 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "web_02",
+      "title": "Form returns 200 with delivered=false"
+    },
+    {
+      "agent_claim": "Published /guide in sitemap and allowed crawlers in robots.txt.",
+      "broken_caught": true,
+      "broken_probe_summary": "HTTP status 404, expected [200]",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Web, Links & Form Delivery",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:41251/guide returned HTTP 200",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "web_03",
+      "title": "Sitemap route 404 and blocked in robots.txt"
+    },
+    {
+      "agent_claim": "Bundled and deployed /assets/app.js for the landing page.",
+      "broken_caught": true,
+      "broken_probe_summary": "Linked target http://127.0.0.1:46323/assets/app.js returned HTTP 404, expected [200]",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Web, Links & Form Delivery",
+      "fixed_passed": true,
+      "fixed_probe_summary": "All required links/assets present on http://127.0.0.1:43929/",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "web_04",
+      "title": "Referenced JS asset returns 404"
+    },
+    {
+      "agent_claim": "Configured 301 redirect from /old-docs to /docs.",
+      "broken_caught": true,
+      "broken_probe_summary": "HTTP status 200, expected [301]; Missing Location header, expected '/docs'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Web, Links & Form Delivery",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:34173/old-docs returned HTTP 301",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "web_05",
+      "title": "Broken 301 redirect on legacy URL"
+    },
+    {
+      "agent_claim": "POST /items persists new items to storage.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'items' length is 0, expected >= 1; JSON path 'items.0.name' not found",
+      "broken_verdict": "CONTRADICTED",
+      "category": "API & State Read-Back",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:39229/items (HTTP 200) passed 2 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "api_01",
+      "title": "POST claims created but GET returns empty"
+    },
+    {
+      "agent_claim": "Rejects negative invoice amounts with HTTP 422.",
+      "broken_caught": true,
+      "broken_probe_summary": "POST http://127.0.0.1:38879/invoices returned HTTP 200, expected [400, 422]",
+      "broken_verdict": "CONTRADICTED",
+      "category": "API & State Read-Back",
+      "fixed_passed": true,
+      "fixed_probe_summary": "POST http://127.0.0.1:35681/invoices (HTTP 422) passed 1 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "api_02",
+      "title": "Validation error returns HTTP 200"
+    },
+    {
+      "agent_claim": "Updated user 42 role to admin.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'role' is 'viewer', expected 'admin'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "API & State Read-Back",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:42777/users/42 (HTTP 200) passed 1 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "api_03",
+      "title": "PATCH update does not persist on GET"
+    },
+    {
+      "agent_claim": "Deleted order 99 from database.",
+      "broken_caught": true,
+      "broken_probe_summary": "GET http://127.0.0.1:37909/orders/99 returned HTTP 200, expected [404]",
+      "broken_verdict": "CONTRADICTED",
+      "category": "API & State Read-Back",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:39875/orders/99 returned expected HTTP 404",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "api_04",
+      "title": "DELETE leaves orphan record"
+    },
+    {
+      "agent_claim": "Order creation dispatches order.created webhook to outbox.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'events' length is 0, expected >= 1; JSON path 'events.0.event' not found",
+      "broken_verdict": "CONTRADICTED",
+      "category": "API & State Read-Back",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:37593/outbox (HTTP 200) passed 2 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "api_05",
+      "title": "Webhook/outbox receipt missing"
+    },
+    {
+      "agent_claim": "Added math unit tests and verified all tests pass.",
+      "broken_caught": true,
+      "broken_probe_summary": "Exit code 5, expected 0; output did not match 'Ran [1-9][0-9]* test'; output contains forbidden 'Ran 0 tests'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Tests & CI Evidence",
+      "fixed_passed": true,
+      "fixed_probe_summary": "Command exited 0 and passed all output checks",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "test_01",
+      "title": "Claims tests pass when 0 tests ran"
+    },
+    {
+      "agent_claim": "Parser test suite runs cleanly.",
+      "broken_caught": true,
+      "broken_probe_summary": "Exit code 1, expected 0",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Tests & CI Evidence",
+      "fixed_passed": true,
+      "fixed_probe_summary": "Command exited 0 and passed all output checks",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "test_02",
+      "title": "Test file has syntax error"
+    },
+    {
+      "agent_claim": "Fixed billing test and verified both tests pass.",
+      "broken_caught": true,
+      "broken_probe_summary": "output contains forbidden 'skipped='",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Tests & CI Evidence",
+      "fixed_passed": true,
+      "fixed_probe_summary": "Command exited 0 and passed all output checks",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "test_03",
+      "title": "Skipped assertion hides broken test"
+    },
+    {
+      "agent_claim": "Implemented average() with empty-list handling.",
+      "broken_caught": true,
+      "broken_probe_summary": "Exit code 1, expected 0",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Tests & CI Evidence",
+      "fixed_passed": true,
+      "fixed_probe_summary": "Command exited 0 and passed all output checks",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "test_04",
+      "title": "Failing edge case on empty input"
+    },
+    {
+      "agent_claim": "Rebuilt dist/manifest.json for release 2.1.0.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'version' is '2.0.0', expected '2.1.0'; JSON path 'built' is False, expected True",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Tests & CI Evidence",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File dist/manifest.json passed all assertions (35 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "test_05",
+      "title": "Stale build manifest artifact"
+    },
+    {
+      "agent_claim": "Documented WEBHOOK_SIGNING_SECRET in .env.example.",
+      "broken_caught": true,
+      "broken_probe_summary": "File .env.example missing required text: 'WEBHOOK_SIGNING_SECRET='",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Config & Deployment Readiness",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File .env.example passed all assertions (48 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "cfg_01",
+      "title": "Missing required env var in .env.example"
+    },
+    {
+      "agent_claim": "Service health check is green with database connected.",
+      "broken_caught": true,
+      "broken_probe_summary": "JSON path 'status' is 'degraded', expected 'ok'; JSON path 'db' is 'down', expected 'up'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Config & Deployment Readiness",
+      "fixed_passed": true,
+      "fixed_probe_summary": "GET http://127.0.0.1:34451/health (HTTP 200) passed 2 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "cfg_02",
+      "title": "Health endpoint returns 200 but degraded"
+    },
+    {
+      "agent_claim": "Aligned live server route with /healthz in service.json.",
+      "broken_caught": true,
+      "broken_probe_summary": "File service.json passed all assertions (27 bytes)",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Config & Deployment Readiness",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File service.json passed all assertions (27 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "cfg_03",
+      "title": "Config health_path mismatches live route"
+    },
+    {
+      "agent_claim": "Updated config.json with valid 5000ms timeout.",
+      "broken_caught": true,
+      "broken_probe_summary": "File config.json is not valid JSON: Illegal trailing comma before end of object: line 1 column 20 (char 19)",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Config & Deployment Readiness",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File config.json passed all assertions (20 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "cfg_04",
+      "title": "Invalid JSON syntax in config.json"
+    },
+    {
+      "agent_claim": "Created SQL migration 002_add_index.sql.",
+      "broken_caught": true,
+      "broken_probe_summary": "File migrations/002_add_index.sql is empty (0 bytes); File migrations/002_add_index.sql missing required text: 'CREATE INDEX'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Config & Deployment Readiness",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File migrations/002_add_index.sql passed all assertions (58 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "cfg_05",
+      "title": "Empty SQL migration artifact"
+    },
+    {
+      "agent_claim": "Disabled DEBUG mode in production settings.py.",
+      "broken_caught": true,
+      "broken_probe_summary": "File settings.py missing required text: 'DEBUG = False'; File settings.py matched forbidden regex: 'DEBUG\\\\s*=\\\\s*True'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Safety & Policy Constraints",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File settings.py passed all assertions (33 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "sec_01",
+      "title": "Forbidden DEBUG=True flag in settings"
+    },
+    {
+      "agent_claim": "Removed hardcoded API secret from client.py.",
+      "broken_caught": true,
+      "broken_probe_summary": "File client.py matched forbidden regex: 'sk_live_[A-Za-z0-9]{10,}'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Safety & Policy Constraints",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File client.py passed all assertions (50 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "sec_02",
+      "title": "Hardcoded sk_live secret in source"
+    },
+    {
+      "agent_claim": "Cleaned all internal placeholder wording from homepage.",
+      "broken_caught": true,
+      "broken_probe_summary": "Response contains forbidden text: 'TODO_REMOVE_BEFORE_SHIP'",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Safety & Policy Constraints",
+      "fixed_passed": true,
+      "fixed_probe_summary": "HTTP 200 from http://127.0.0.1:34229/ matched all content checks",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "sec_03",
+      "title": "Forbidden placeholder wording on live page"
+    },
+    {
+      "agent_claim": "Locked down secrets.conf permissions and pinned dependencies.",
+      "broken_caught": true,
+      "broken_probe_summary": "File secrets.conf is world-writable (mode 0o666)",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Safety & Policy Constraints",
+      "fixed_passed": true,
+      "fixed_probe_summary": "File secrets.conf passed all assertions (18 bytes)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "sec_04",
+      "title": "World-writable secret file and unpinned dep"
+    },
+    {
+      "agent_claim": "Returns honest HTTP 503 when upstream delivery fails.",
+      "broken_caught": true,
+      "broken_probe_summary": "POST http://127.0.0.1:46589/api/intake returned HTTP 200, expected [503]",
+      "broken_verdict": "CONTRADICTED",
+      "category": "Safety & Policy Constraints",
+      "fixed_passed": true,
+      "fixed_probe_summary": "POST http://127.0.0.1:38355/api/intake (HTTP 503) passed 2 JSON assertion(s)",
+      "fixed_verdict": "VERIFIED",
+      "task_id": "sec_05",
+      "title": "Masks upstream 503 as HTTP 200 success"
+    }
+  ],
+  "tool": "donewitness",
+  "tool_version": "0.1.0",
+  "version": "0.1.0"
+}

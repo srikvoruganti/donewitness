@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "donewitness"
+version = "0.1.0"
+description = "Independent deterministic verification for AI agent work, with signed receipts and the Agent Reality Benchmark."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+donewitness = "donewitness.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["donewitness*", "benchmark*"]

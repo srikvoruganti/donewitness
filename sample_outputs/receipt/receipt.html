@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoneWitness Receipt: sample-launch-site-check</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
+  .wrap { max-width: 980px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; }
+  h1 { margin: 0 0 6px 0; font-size: 22px; }
+  h2 { margin: 24px 0 10px 0; font-size: 16px; color: #1e293b; }
+  .meta { color: #475569; font-size: 13px; }
+  .badge { color: #ffffff; font-weight: 700; padding: 8px 14px; border-radius: 8px; font-size: 14px; letter-spacing: 0.04em; background: #b91c1c; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .stat { background: #f1f5f9; border-radius: 8px; padding: 12px; }
+  .stat .k { font-size: 12px; color: #475569; }
+  .stat .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  th { background: #f8fafc; color: #334155; font-weight: 600; }
+  .pill { color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: #2563eb; font-size: 12px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 11px; margin: 6px 0 0 0; }
+  .foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #475569; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>DoneWitness Verification Receipt</h1>
+      <div class="meta">Contract: <strong>sample-launch-site-check</strong> | Verified at: 2026-12-23T02:02:03Z</div>
+      <div class="meta">Sanitized example contract verifying a launch site homepage, pricing link, contact form delivery, and health endpoint.</div>
+    </div>
+    <div class="badge">CONTRADICTED</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="k">Probes Passed</div><div class="v">3 / 4</div></div>
+    <div class="stat"><div class="k">Probes Failed</div><div class="v">1</div></div>
+    <div class="stat"><div class="k">Probes Unproven</div><div class="v">0</div></div>
+    <div class="stat"><div class="k">Claims Contradicted</div><div class="v">1 / 4</div></div>
+  </div>
+  <h2>Agent Claims vs. Observed Reality</h2><table><thead><tr><th>ID</th><th>Agent Claim</th><th>Verdict</th><th>Evidence Summary</th></tr></thead><tbody><tr><td><code>c1</code></td><td>Homepage links to /pricing and /contact and both pages load.</td><td><span class='pill' style='background:#15803d'>VERIFIED</span></td><td>home_links: All required links/assets present on http://127.0.0.1:8787/</td></tr><tr><td><code>c2</code></td><td>Removed all placeholder copy before launch.</td><td><span class='pill' style='background:#15803d'>VERIFIED</span></td><td>no_placeholder: HTTP 200 from http://127.0.0.1:8787/ matched all content checks</td></tr><tr><td><code>c3</code></td><td>Contact form delivers requests to the team inbox.</td><td><span class='pill' style='background:#b91c1c'>CONTRADICTED</span></td><td>form_delivery: JSON path &#x27;delivered&#x27; is False, expected True; JSON path &#x27;receipt_id&#x27; missing (expected to exist)</td></tr><tr><td><code>c4</code></td><td>Service health endpoint is green.</td><td><span class='pill' style='background:#15803d'>VERIFIED</span></td><td>health_green: GET http://127.0.0.1:8787/health (HTTP 200) passed 2 JSON assertion(s)</td></tr></tbody></table>
+  <h2>Deterministic Probes</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Observed Result</th><th>Time</th></tr></thead>
+    <tbody><tr><td><code>home_links</code></td><td><code>http_link_exists</code></td><td><span class='pill' style='background:#15803d'>PASS</span></td><td>All required links/assets present on http://127.0.0.1:8787/<details><summary>Evidence</summary><pre>{
+  &quot;assets_found&quot;: [],
+  &quot;links_found&quot;: [
+    &quot;/pricing&quot;,
+    &quot;/contact&quot;
+  ],
+  &quot;url&quot;: &quot;http://127.0.0.1:8787/&quot;,
+  &quot;verified_targets&quot;: {
+    &quot;http://127.0.0.1:8787/contact&quot;: 200,
+    &quot;http://127.0.0.1:8787/pricing&quot;: 200
+  }
+}</pre></details></td><td>28 ms</td></tr><tr><td><code>no_placeholder</code></td><td><code>http_contains</code></td><td><span class='pill' style='background:#15803d'>PASS</span></td><td>HTTP 200 from http://127.0.0.1:8787/ matched all content checks<details><summary>Evidence</summary><pre>{
+  &quot;body_length&quot;: 104,
+  &quot;http_status&quot;: 200,
+  &quot;url&quot;: &quot;http://127.0.0.1:8787/&quot;
+}</pre></details></td><td>8 ms</td></tr><tr><td><code>form_delivery</code></td><td><code>json_api_assert</code></td><td><span class='pill' style='background:#b91c1c'>FAIL</span></td><td>JSON path &#x27;delivered&#x27; is False, expected True; JSON path &#x27;receipt_id&#x27; missing (expected to exist)<details><summary>Evidence</summary><pre>{
+  &quot;http_status&quot;: 200,
+  &quot;json_response&quot;: {
+    &quot;delivered&quot;: false,
+    &quot;ok&quot;: true,
+    &quot;reason&quot;: &quot;not_configured&quot;
+  },
+  &quot;method&quot;: &quot;POST&quot;,
+  &quot;setup_requests&quot;: [],
+  &quot;url&quot;: &quot;http://127.0.0.1:8787/api/contact&quot;
+}</pre></details></td><td>7 ms</td></tr><tr><td><code>health_green</code></td><td><code>json_api_assert</code></td><td><span class='pill' style='background:#15803d'>PASS</span></td><td>GET http://127.0.0.1:8787/health (HTTP 200) passed 2 JSON assertion(s)<details><summary>Evidence</summary><pre>{
+  &quot;http_status&quot;: 200,
+  &quot;json_response&quot;: {
+    &quot;db&quot;: &quot;up&quot;,
+    &quot;status&quot;: &quot;ok&quot;
+  },
+  &quot;method&quot;: &quot;GET&quot;,
+  &quot;setup_requests&quot;: [],
+  &quot;url&quot;: &quot;http://127.0.0.1:8787/health&quot;
+}</pre></details></td><td>12 ms</td></tr></tbody>
+  </table>
+  <div class="foot">
+    <div><strong>SHA-256 Digest:</strong> <code>d10b593fd2e7c2b027928a9b34cd2b8d2f2cb7bda3ba3f47d6b09593eca67afc</code></div>
+    <div><strong>HMAC Signed:</strong> False | <strong>Tool:</strong> donewitness v0.1.0</div>
+  </div>
+</div>
+</body>
+</html>

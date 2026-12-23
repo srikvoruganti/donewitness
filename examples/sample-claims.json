@@ -1,0 +1,30 @@
+[
+  {
+    "id": "c1",
+    "text": "Homepage links to /pricing and /contact and both pages load.",
+    "probe_ids": [
+      "home_links"
+    ]
+  },
+  {
+    "id": "c2",
+    "text": "Removed all placeholder copy before launch.",
+    "probe_ids": [
+      "no_placeholder"
+    ]
+  },
+  {
+    "id": "c3",
+    "text": "Contact form delivers requests to the team inbox.",
+    "probe_ids": [
+      "form_delivery"
+    ]
+  },
+  {
+    "id": "c4",
+    "text": "Service health endpoint is green.",
+    "probe_ids": [
+      "health_green"
+    ]
+  }
+]

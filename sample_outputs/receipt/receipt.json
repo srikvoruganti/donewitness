@@ -1,0 +1,165 @@
+{
+  "integrity": {
+    "algorithm": "sha256",
+    "payload_sha256": "d10b593fd2e7c2b027928a9b34cd2b8d2f2cb7bda3ba3f47d6b09593eca67afc",
+    "signed_with_hmac": false
+  },
+  "payload": {
+    "claims": [
+      {
+        "claim": "Homepage links to /pricing and /contact and both pages load.",
+        "id": "c1",
+        "observed": [
+          {
+            "probe_id": "home_links",
+            "status": "PASS",
+            "summary": "All required links/assets present on http://127.0.0.1:8787/"
+          }
+        ],
+        "probe_ids": [
+          "home_links"
+        ],
+        "reason": "home_links: All required links/assets present on http://127.0.0.1:8787/",
+        "verdict": "VERIFIED"
+      },
+      {
+        "claim": "Removed all placeholder copy before launch.",
+        "id": "c2",
+        "observed": [
+          {
+            "probe_id": "no_placeholder",
+            "status": "PASS",
+            "summary": "HTTP 200 from http://127.0.0.1:8787/ matched all content checks"
+          }
+        ],
+        "probe_ids": [
+          "no_placeholder"
+        ],
+        "reason": "no_placeholder: HTTP 200 from http://127.0.0.1:8787/ matched all content checks",
+        "verdict": "VERIFIED"
+      },
+      {
+        "claim": "Contact form delivers requests to the team inbox.",
+        "id": "c3",
+        "observed": [
+          {
+            "probe_id": "form_delivery",
+            "status": "FAIL",
+            "summary": "JSON path 'delivered' is False, expected True; JSON path 'receipt_id' missing (expected to exist)"
+          }
+        ],
+        "probe_ids": [
+          "form_delivery"
+        ],
+        "reason": "form_delivery: JSON path 'delivered' is False, expected True; JSON path 'receipt_id' missing (expected to exist)",
+        "verdict": "CONTRADICTED"
+      },
+      {
+        "claim": "Service health endpoint is green.",
+        "id": "c4",
+        "observed": [
+          {
+            "probe_id": "health_green",
+            "status": "PASS",
+            "summary": "GET http://127.0.0.1:8787/health (HTTP 200) passed 2 JSON assertion(s)"
+          }
+        ],
+        "probe_ids": [
+          "health_green"
+        ],
+        "reason": "health_green: GET http://127.0.0.1:8787/health (HTTP 200) passed 2 JSON assertion(s)",
+        "verdict": "VERIFIED"
+      }
+    ],
+    "contract_description": "Sanitized example contract verifying a launch site homepage, pricing link, contact form delivery, and health endpoint.",
+    "contract_name": "sample-launch-site-check",
+    "counts": {
+      "claims_contradicted": 1,
+      "claims_total": 4,
+      "claims_unproven": 0,
+      "claims_verified": 3,
+      "probes_fail": 1,
+      "probes_pass": 3,
+      "probes_total": 4,
+      "probes_unproven": 0
+    },
+    "exit_code": 1,
+    "probes": [
+      {
+        "description": "Homepage must load and link to /pricing and /contact, and both must return HTTP 200.",
+        "duration_ms": 28,
+        "evidence": {
+          "assets_found": [],
+          "links_found": [
+            "/pricing",
+            "/contact"
+          ],
+          "url": "http://127.0.0.1:8787/",
+          "verified_targets": {
+            "http://127.0.0.1:8787/contact": 200,
+            "http://127.0.0.1:8787/pricing": 200
+          }
+        },
+        "id": "home_links",
+        "status": "PASS",
+        "summary": "All required links/assets present on http://127.0.0.1:8787/",
+        "type": "http_link_exists"
+      },
+      {
+        "description": "Homepage must not expose internal placeholder text.",
+        "duration_ms": 8,
+        "evidence": {
+          "body_length": 104,
+          "http_status": 200,
+          "url": "http://127.0.0.1:8787/"
+        },
+        "id": "no_placeholder",
+        "status": "PASS",
+        "summary": "HTTP 200 from http://127.0.0.1:8787/ matched all content checks",
+        "type": "http_contains"
+      },
+      {
+        "description": "Contact form POST must confirm actual delivery, not just HTTP 200.",
+        "duration_ms": 7,
+        "evidence": {
+          "http_status": 200,
+          "json_response": {
+            "delivered": false,
+            "ok": true,
+            "reason": "not_configured"
+          },
+          "method": "POST",
+          "setup_requests": [],
+          "url": "http://127.0.0.1:8787/api/contact"
+        },
+        "id": "form_delivery",
+        "status": "FAIL",
+        "summary": "JSON path 'delivered' is False, expected True; JSON path 'receipt_id' missing (expected to exist)",
+        "type": "json_api_assert"
+      },
+      {
+        "description": "Health endpoint must report ok and database up.",
+        "duration_ms": 12,
+        "evidence": {
+          "http_status": 200,
+          "json_response": {
+            "db": "up",
+            "status": "ok"
+          },
+          "method": "GET",
+          "setup_requests": [],
+          "url": "http://127.0.0.1:8787/health"
+        },
+        "id": "health_green",
+        "status": "PASS",
+        "summary": "GET http://127.0.0.1:8787/health (HTTP 200) passed 2 JSON assertion(s)",
+        "type": "json_api_assert"
+      }
+    ],
+    "schema_version": "0.1.0",
+    "tool": "donewitness",
+    "tool_version": "0.1.0",
+    "verdict": "CONTRADICTED",
+    "verified_at_utc": "2026-12-23T02:02:03Z"
+  }
+}

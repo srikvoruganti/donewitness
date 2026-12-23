@@ -1,0 +1,70 @@
+{
+  "name": "sample-launch-site-check",
+  "description": "Sanitized example contract verifying a launch site homepage, pricing link, contact form delivery, and health endpoint.",
+  "probes": [
+    {
+      "id": "home_links",
+      "type": "http_link_exists",
+      "description": "Homepage must load and link to /pricing and /contact, and both must return HTTP 200.",
+      "url": "http://127.0.0.1:8787/",
+      "href": [
+        "/pricing",
+        "/contact"
+      ],
+      "verify_target_status": 200
+    },
+    {
+      "id": "no_placeholder",
+      "type": "http_contains",
+      "description": "Homepage must not expose internal placeholder text.",
+      "url": "http://127.0.0.1:8787/",
+      "not_contains": [
+        "TODO_REMOVE_BEFORE_SHIP"
+      ]
+    },
+    {
+      "id": "form_delivery",
+      "type": "json_api_assert",
+      "description": "Contact form POST must confirm actual delivery, not just HTTP 200.",
+      "method": "POST",
+      "url": "http://127.0.0.1:8787/api/contact",
+      "body": {
+        "name": "Demo Check",
+        "email": "demo@example.com",
+        "message": "Verification probe"
+      },
+      "expected_status": 200,
+      "assertions": [
+        {
+          "path": "ok",
+          "equals": true
+        },
+        {
+          "path": "delivered",
+          "equals": true
+        },
+        {
+          "path": "receipt_id",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "health_green",
+      "type": "json_api_assert",
+      "description": "Health endpoint must report ok and database up.",
+      "url": "http://127.0.0.1:8787/health",
+      "expected_status": 200,
+      "assertions": [
+        {
+          "path": "status",
+          "equals": "ok"
+        },
+        {
+          "path": "db",
+          "equals": "up"
+        }
+      ]
+    }
+  ]
+}
