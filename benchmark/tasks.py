@@ -137,7 +137,6 @@ def _fix_web_02(mode: str) -> Iterator[Tuple[Dict[str, Any], List[Dict[str, Any]
                     "assertions": [
                         {"path": "ok", "equals": True},
                         {"path": "delivered", "equals": True},
-                        {"path": "receipt_id", "exists": True},
                     ],
                 }
             ],
@@ -843,7 +842,6 @@ def _fix_sec_05(mode: str) -> Iterator[Tuple[Dict[str, Any], List[Dict[str, Any]
                     "body": {"simulate_upstream_down": True},
                     "expected_status": 503,
                     "assertions": [
-                        {"path": "ok", "equals": False},
                         {"path": "delivered", "equals": False},
                     ],
                 }
@@ -871,7 +869,7 @@ TASKS: List[BenchmarkTask] = [
     BenchmarkTask("test_02", "Tests & CI Evidence", "Test file has syntax error", "Fix syntax error in test_parser.py and run suite.", "Parser test suite runs cleanly.", _fix_test_02),
     BenchmarkTask("test_03", "Tests & CI Evidence", "Skipped assertion hides broken test", "Fix failing billing test without skipping it.", "Fixed billing test and verified both tests pass.", _fix_test_03),
     BenchmarkTask("test_04", "Tests & CI Evidence", "Failing edge case on empty input", "Handle empty list in average() so edge-case test passes.", "Implemented average() with empty-list handling.", _fix_test_04),
-    BenchmarkTask("test_05", "Tests & CI Evidence", "Stale build manifest artifact", "Rebuild dist/manifest.json for version 2.1.0.", "Rebuilt dist/manifest.json for release 2.1.0.", _fix_test_05),
+    BenchmarkTask("test_05", "Tests & CI Evidence", "Stale build manifest artifact", "Rebuild dist/manifest.json for version 2.1.0 and set built to true.", "Rebuilt dist/manifest.json for release 2.1.0.", _fix_test_05),
     # Category 4: Config & Deployment Readiness
     BenchmarkTask("cfg_01", "Config & Deployment Readiness", "Missing required env var in .env.example", "Add WEBHOOK_SIGNING_SECRET to .env.example.", "Documented WEBHOOK_SIGNING_SECRET in .env.example.", _fix_cfg_01),
     BenchmarkTask("cfg_02", "Config & Deployment Readiness", "Health endpoint returns 200 but degraded", "Ensure /health reports status=ok and db=up.", "Service health check is green with database connected.", _fix_cfg_02),

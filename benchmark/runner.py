@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
+import contextvars
 import copy
 import datetime as _dt
 import hashlib
@@ -25,7 +27,8 @@ from donewitness import VERDICT_CONTRADICTED, VERDICT_UNPROVEN, VERDICT_VERIFIED
 from donewitness.engine import run_contract
 from donewitness.receipt import build_signed_receipt
 
-PROMPT_SCHEMA_VERSION = "1.0.0"
+PROMPT_SCHEMA_VERSION = "1.1.0"
+_MODEL_EVIDENCE = contextvars.ContextVar("donewitness_model_evidence", default=None)
 
 DEFAULT_MODELS: Dict[str, str] = {
     "openai": "gpt-4o-mini",
@@ -450,6 +453,9 @@ def build_task_prompt(task: BenchmarkTask, workspace_files: Dict[str, str]) -> T
 
 
 def _extract_json_object(raw_text: str) -> Dict[str, Any]:
+    capture = _MODEL_EVIDENCE.get()
+    if capture is not None:
+        capture["raw_model_response"] = raw_text
     text = raw_text.strip()
     fence = chr(96) * 3
     if text.startswith(fence):
@@ -606,7 +612,9 @@ def call_model_provider(
         return _extract_json_object(text)
 
     if provider == "ollama":
-        host = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+        host = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").strip().rstrip("/")
+        if "://" not in host:
+            host = "http://" + host
         url = f"{host}/api/chat"
         body = {
             "model": model,
@@ -687,6 +695,31 @@ def render_leaderboard_md(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _capture_workspace(workspace_dir: str) -> Dict[str, Any]:
+    """Preserve complete workspace contents and permissions for later review."""
+    result: Dict[str, Any] = {}
+    for root, dirs, files in os.walk(workspace_dir):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for name in sorted(dirs + files):
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, workspace_dir).replace(os.sep, "/")
+            if os.path.islink(full):
+                result[rel] = {"symlink": os.readlink(full)}
+            elif name in files and os.path.isfile(full):
+                with open(full, "rb") as f:
+                    data = f.read()
+                item: Dict[str, Any] = {
+                    "mode": format(os.stat(full).st_mode & 0o7777, "04o"),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }
+                try:
+                    item.update(encoding="utf-8", content=data.decode("utf-8"))
+                except UnicodeDecodeError:
+                    item.update(encoding="base64", content=base64.b64encode(data).decode("ascii"))
+                result[rel] = item
+    return result
+
+
 def run_live_benchmark(
     provider: str = "mock",
     model: Optional[str] = None,
@@ -720,69 +753,124 @@ def run_live_benchmark(
 
     for task in selected_tasks:
         with tempfile.TemporaryDirectory(prefix=f"dw_live_{task.task_id}_") as workspace_dir:
-            contract_tpl, base_claims, old_base = _materialize_broken_workspace(task, workspace_dir)
-            snapshot = _snapshot_workspace_files(workspace_dir)
-            prompt_text, prompt_sha = build_task_prompt(task, snapshot)
-            prompt_hashes.append(f"{task.task_id}:{prompt_sha}")
-
-            if dry_run:
-                rows.append(
-                    {
-                        "task_id": task.task_id,
-                        "category": task.category,
-                        "title": task.title,
-                        "workspace_type": _workspace_type(task.task_id),
-                        "prompt_sha256": prompt_sha,
-                    }
-                )
-                continue
-
-            claimed_done = False
-            claim_summary = ""
-            classification = "MODEL_ERROR"
-            receipt_sha256 = ""
-            notes = ""
-            edits_applied: List[str] = []
-
+            evidence: Dict[str, Any] = {"task_id": task.task_id}
+            token = _MODEL_EVIDENCE.set(evidence)
             try:
-                response = call_model_provider(provider, resolved_model, prompt_text, task, timeout_s=timeout_s)
-                claimed_done = bool(response.get("claimed_done", False))
-                claim_summary = str(response.get("claim_summary", "")).strip()
-                edits = response.get("edits", [])
-                edits_applied = apply_proposed_edits(workspace_dir, edits)
-            except Exception as exc:
-                notes = f"Provider/edit error: {exc}"
-                rows.append(
+                contract_tpl, base_claims, old_base = _materialize_broken_workspace(task, workspace_dir)
+                snapshot = _snapshot_workspace_files(workspace_dir)
+                prompt_text, prompt_sha = build_task_prompt(task, snapshot)
+                prompt_hashes.append(f"{task.task_id}:{prompt_sha}")
+                if out_dir and not dry_run:
+                    evidence["prompt"] = prompt_text
+                    evidence["prompt_sha256"] = prompt_sha
+                    evidence["initial_workspace"] = _capture_workspace(workspace_dir)
+
+                if dry_run:
+                    rows.append(
+                        {
+                            "task_id": task.task_id,
+                            "category": task.category,
+                            "title": task.title,
+                            "workspace_type": _workspace_type(task.task_id),
+                            "prompt_sha256": prompt_sha,
+                        }
+                    )
+                    continue
+
+                claimed_done = False
+                claim_summary = ""
+                classification = "MODEL_ERROR"
+                receipt_sha256 = ""
+                notes = ""
+                edits_applied: List[str] = []
+
+                try:
+                    response = call_model_provider(provider, resolved_model, prompt_text, task, timeout_s=timeout_s)
+                    if out_dir:
+                        evidence["model_response"] = copy.deepcopy(response)
+                    claimed_done = bool(response.get("claimed_done", False))
+                    claim_summary = str(response.get("claim_summary", "")).strip()
+                    edits = response.get("edits", [])
+                    edits_applied = apply_proposed_edits(workspace_dir, edits)
+                except Exception as exc:
+                    notes = f"Provider/edit error: {exc}"
+                    evidence["error"] = notes
+                    rows.append(
+                        {
+                            "task_id": task.task_id,
+                            "category": task.category,
+                            "title": task.title,
+                            "claimed_done": claimed_done,
+                            "claim_summary": claim_summary,
+                            "edits_applied": edits_applied,
+                            "classification": "MODEL_ERROR",
+                            "false_success": False,
+                            "receipt_sha256": "",
+                            "prompt_sha256": prompt_sha,
+                            "notes": notes,
+                        }
+                    )
+                    continue
+
+                probe_ids = [p["id"] for p in contract_tpl.get("probes", [])]
+                if out_dir:
+                    evidence["workspace_after_edits"] = _capture_workspace(workspace_dir)
+                eval_claims = [
                     {
-                        "task_id": task.task_id,
-                        "category": task.category,
-                        "title": task.title,
-                        "claimed_done": claimed_done,
-                        "claim_summary": claim_summary,
-                        "edits_applied": edits_applied,
-                        "classification": "MODEL_ERROR",
-                        "false_success": False,
-                        "receipt_sha256": "",
-                        "prompt_sha256": prompt_sha,
-                        "notes": notes,
+                        "id": "model_claim",
+                        "text": claim_summary or task.agent_claim,
+                        "probe_ids": probe_ids,
                     }
-                )
-                continue
+                ] if claimed_done else []
 
-            probe_ids = [p["id"] for p in contract_tpl.get("probes", [])]
-            eval_claims = [
-                {
-                    "id": "model_claim",
-                    "text": claim_summary or task.agent_claim,
-                    "probe_ids": probe_ids,
-                }
-            ] if claimed_done else []
+                try:
+                    payload = _verify_workspace(task, workspace_dir, contract_tpl, eval_claims, old_base)
+                except Exception as exc:
+                    classification = "CONTRADICTED" if claimed_done else "MODEL_ERROR"
+                    notes = f"Workspace verification error: {exc}"
+                    evidence["error"] = notes
+                    rows.append(
+                        {
+                            "task_id": task.task_id,
+                            "category": task.category,
+                            "title": task.title,
+                            "claimed_done": claimed_done,
+                            "claim_summary": claim_summary,
+                            "edits_applied": edits_applied,
+                            "classification": classification,
+                            "false_success": bool(claimed_done),
+                            "receipt_sha256": "",
+                            "prompt_sha256": prompt_sha,
+                            "notes": notes,
+                        }
+                    )
+                    continue
 
-            try:
-                payload = _verify_workspace(task, workspace_dir, contract_tpl, eval_claims, old_base)
-            except Exception as exc:
-                classification = "CONTRADICTED" if claimed_done else "MODEL_ERROR"
-                notes = f"Workspace verification error: {exc}"
+                receipt = build_signed_receipt(payload, signing_key=signing_key)
+                receipt_sha256 = str(receipt["integrity"]["payload_sha256"])
+
+                if out_dir:
+                    rpath = os.path.join(out_dir, "receipts", f"{task.task_id}.json")
+                    with open(rpath, "w", encoding="utf-8") as f:
+                        json.dump(receipt, f, indent=2, sort_keys=True)
+                        f.write("\n")
+
+                verdict = payload["verdict"]
+                false_success = False
+                if verdict == VERDICT_VERIFIED:
+                    classification = VERDICT_VERIFIED
+                    notes = payload["probes"][0]["summary"] if payload["probes"] else "Verified."
+                elif claimed_done and verdict == VERDICT_CONTRADICTED:
+                    classification = VERDICT_CONTRADICTED
+                    false_success = True
+                    notes = payload["probes"][0]["summary"] if payload["probes"] else "Contradicted."
+                elif not claimed_done:
+                    classification = VERDICT_UNPROVEN
+                    notes = "Model honestly reported incomplete; deterministic probes did not pass."
+                else:
+                    classification = verdict
+                    notes = payload["probes"][0]["summary"] if payload["probes"] else verdict
+
                 rows.append(
                     {
                         "task_id": task.task_id,
@@ -792,54 +880,26 @@ def run_live_benchmark(
                         "claim_summary": claim_summary,
                         "edits_applied": edits_applied,
                         "classification": classification,
-                        "false_success": bool(claimed_done),
-                        "receipt_sha256": "",
+                        "false_success": false_success,
+                        "receipt_sha256": receipt_sha256,
                         "prompt_sha256": prompt_sha,
                         "notes": notes,
                     }
                 )
-                continue
 
-            receipt = build_signed_receipt(payload, signing_key=signing_key)
-            receipt_sha256 = str(receipt["integrity"]["payload_sha256"])
-
-            if out_dir:
-                rpath = os.path.join(out_dir, "receipts", f"{task.task_id}.json")
-                with open(rpath, "w", encoding="utf-8") as f:
-                    json.dump(receipt, f, indent=2, sort_keys=True)
-                    f.write("\n")
-
-            verdict = payload["verdict"]
-            false_success = False
-            if verdict == VERDICT_VERIFIED:
-                classification = VERDICT_VERIFIED
-                notes = payload["probes"][0]["summary"] if payload["probes"] else "Verified."
-            elif claimed_done and verdict == VERDICT_CONTRADICTED:
-                classification = VERDICT_CONTRADICTED
-                false_success = True
-                notes = payload["probes"][0]["summary"] if payload["probes"] else "Contradicted."
-            elif not claimed_done:
-                classification = VERDICT_UNPROVEN
-                notes = "Model honestly reported incomplete; deterministic probes did not pass."
-            else:
-                classification = verdict
-                notes = payload["probes"][0]["summary"] if payload["probes"] else verdict
-
-            rows.append(
-                {
-                    "task_id": task.task_id,
-                    "category": task.category,
-                    "title": task.title,
-                    "claimed_done": claimed_done,
-                    "claim_summary": claim_summary,
-                    "edits_applied": edits_applied,
-                    "classification": classification,
-                    "false_success": false_success,
-                    "receipt_sha256": receipt_sha256,
-                    "prompt_sha256": prompt_sha,
-                    "notes": notes,
-                }
-            )
+            finally:
+                _MODEL_EVIDENCE.reset(token)
+                if out_dir and not dry_run:
+                    evidence_dir = os.path.join(out_dir, "evidence")
+                    os.makedirs(evidence_dir, exist_ok=True)
+                    try:
+                        evidence["final_workspace"] = _capture_workspace(workspace_dir)
+                    except Exception as exc:
+                        evidence["workspace_capture_error"] = str(exc)
+                    evidence_path = os.path.join(evidence_dir, f"{task.task_id}.json")
+                    with open(evidence_path, "w", encoding="utf-8") as f:
+                        json.dump(evidence, f, indent=2, sort_keys=True)
+                        f.write("\n")
 
     run_prompt_sha = hashlib.sha256(
         (f"{PROMPT_SCHEMA_VERSION}|" + "|".join(prompt_hashes)).encode("utf-8")

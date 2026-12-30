@@ -1,6 +1,9 @@
 name: "DoneWitness Verification Gate"
-description: "Run deterministic end-state verification probes on AI agent work, emit signed receipts, and block false-success merges."
+description: "Check whether an AI agent actually completed its work, write verification receipts, and fail CI when the evidence contradicts its claims."
 author: "DoneWitness"
+branding:
+  icon: "check-circle"
+  color: "blue"
 
 inputs:
   contract:
