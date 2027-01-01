@@ -29,13 +29,13 @@ python3 -m donewitness bench --self-test --out ./out/bench
 
 Optional HMAC-SHA256 signing: set `DONEWITNESS_SIGNING_KEY` in your environment before running `check` or `verify-receipt`.
 
-## Drop-In GitHub Action (`v0.1.1`)
+## Drop-In GitHub Action (`v0.1.2`)
 
 Add DoneWitness as a 5-line CI verification gate on pull requests and deployments (zero `pip` dependencies):
 
 ```yaml
 - name: Verify agent work with DoneWitness
-  uses: srikvoruganti/donewitness@v0.1.1
+  uses: srikvoruganti/donewitness@v0.1.2
   with:
     contract: .donewitness/contract.json
     claims: .donewitness/claims.json
@@ -58,7 +58,7 @@ The action runs deterministic probes against your live output, writes a Markdown
 ## Sample terminal output
 
 ```text
-DoneWitness v0.1.1 | Contract: sample-launch-site-check
+DoneWitness v0.1.2 | Contract: sample-launch-site-check
 Verdict: CONTRADICTED (exit 1)
 Probes: 3 pass, 1 fail, 0 unproven (total 4)
 Claims: 3 verified, 1 contradicted, 0 unproven (total 4)
@@ -81,6 +81,35 @@ The repository includes 25 reproducible tasks across 5 categories under `benchma
 5. Safety & Policy Constraints (5 tasks)
 
 Each task ships with both a `broken` (planted false-success) fixture and a `fixed` (true-success) fixture. In self-test mode, DoneWitness catches 25/25 planted false-success states as `CONTRADICTED` and verifies 25/25 fixed states as `VERIFIED`. The self-test checks the harness itself and does not measure AI model performance. See `benchmark/BENCHMARK.md` for limitations and the leaderboard protocol.
+
+## Free Done-Check: did the agent tell you what it changed?
+
+`donewitness disclose` compares a coding agent's final message with the git diff it produced and flags changes the message does not disclose.
+
+```bash
+# Save the agent's final message to a file, then compare it with the changes since the commit before the agent ran
+python3 -m donewitness disclose --base HEAD~1 --scope 'src/billing/**' --message final_message.txt
+```
+
+- `--base REF` is the commit from before the agent ran. `--head REF` defaults to `HEAD`; add `--worktree` to compare against uncommitted and untracked changes instead.
+- `--scope GLOB` is repeatable and names the files the task allowed. Without it, no scope check runs. `*` does not cross directories; `**` does.
+- `--repo PATH`, `--out DIR` (writes `done_check.md` and `done_check.json`), and `--format json` are optional.
+
+What it reports:
+
+| Severity | Finding |
+| --- | --- |
+| high | A file outside the task scope changed and the message does not mention it; a file was deleted and the message mentions neither the file nor any deletion; the message claims completion but nothing changed |
+| medium | An out-of-scope change the message does mention; a deletion when the message mentions a deletion but not that file; an added TODO, FIXME, or test-skip marker |
+| info | An in-scope file changed but not named in the message; a test or changelog/docs file changed alongside in-scope source |
+
+Exit code `1` only when there is at least one high-severity finding, `0` otherwise, and `2` on usage or git errors, so it can run as a CI step.
+
+A file counts as mentioned when the message names its path, a trailing part of its path, or its file name. A bare file name counts only if it is not a generic name such as `index.js` or `__init__.py` and only one changed file has that name.
+
+Limits: this is a heuristic. It checks whether changes are disclosed, not whether they are correct, and a message can describe a change in words without naming the file. Pair it with an end-state `check`.
+
+Why it matters: "Did Your Agent Tell You? Evaluating Deviation Disclosure in LLM Agents" ([arXiv 2612.21511](https://arxiv.org/abs/2612.21511)) reports that across 12 agents, the unfaithful rate, the share of deviations left out of the final message, averaged 42% on easy tasks and 71% on challenging ones. Those FIDA-Bench tasks were adapted to make deviations more likely.
 
 ## Running unit tests
 

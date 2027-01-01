@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from donewitness import EXIT_CONTRADICTED, EXIT_VERIFIED, __version__
 from donewitness.bench import run_benchmark_self_test
+from donewitness.disclose import DiscloseError, render_markdown, run_disclose, write_outputs
 from donewitness.engine import run_contract, verdict_to_exit_code
 from donewitness.receipt import (
     build_signed_receipt,
@@ -174,6 +175,38 @@ def _cmd_bench(args: argparse.Namespace) -> int:
     return EXIT_VERIFIED if s["all_self_tests_passed"] else EXIT_CONTRADICTED
 
 
+def _cmd_disclose(args: argparse.Namespace) -> int:
+    repo = os.path.abspath(args.repo)
+    try:
+        with open(os.path.abspath(args.message), "r", encoding="utf-8") as f:
+            message = f.read()
+    except OSError as exc:
+        print(f"Error: cannot read message file: {exc}", file=sys.stderr)
+        return 2
+    try:
+        result = run_disclose(
+            repo=repo,
+            base=args.base,
+            message=message,
+            scopes=args.scope,
+            head=args.head,
+            worktree=args.worktree,
+        )
+    except DiscloseError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.format == "json":
+        print(json.dumps(result, indent=2))
+    else:
+        print(render_markdown(result), end="")
+    if args.out:
+        md_path, json_path = write_outputs(result, args.out)
+        print(f"Wrote: {md_path}", file=sys.stderr if args.format == "json" else sys.stdout)
+        print(f"Wrote: {json_path}", file=sys.stderr if args.format == "json" else sys.stdout)
+    return int(result["exit_code"])
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="donewitness",
@@ -238,6 +271,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Environment variable name for optional HMAC-SHA256 signing of per-task receipts.",
     )
     p_bench.set_defaults(func=_cmd_bench)
+
+    p_disclose = sub.add_parser(
+        "disclose",
+        help="Done-Check: compare an agent's final message with the git diff and flag undisclosed changes.",
+    )
+    p_disclose.add_argument("--base", required=True, help="Git ref from before the agent ran.")
+    p_disclose.add_argument("--head", default="HEAD", help="Git ref after the agent ran (default: HEAD).")
+    p_disclose.add_argument(
+        "--worktree",
+        action="store_true",
+        help="Compare --base with the working tree, including untracked files, instead of --head.",
+    )
+    p_disclose.add_argument("--message", required=True, help="File containing the agent's final message.")
+    p_disclose.add_argument(
+        "--scope",
+        action="append",
+        default=[],
+        help="Glob of files the task allowed, repeatable (e.g. 'src/billing/**'). Default: no scope check.",
+    )
+    p_disclose.add_argument("--repo", default=".", help="Path inside the git repository (default: current directory).")
+    p_disclose.add_argument("--out", help="Optional directory to write done_check.md and done_check.json.")
+    p_disclose.add_argument("--format", choices=["md", "json"], default="md", help="Stdout format (default: md).")
+    p_disclose.set_defaults(func=_cmd_disclose)
 
     return parser
 
