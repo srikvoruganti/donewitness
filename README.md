@@ -1,5 +1,7 @@
 # DoneWitness
 
+[![DoneWitness live site](https://img.shields.io/badge/DoneWitness-live%20site-1f6feb)](https://residualforge.com/donewitness/)
+
 **The agent said "done." DoneWitness checks.**
 
 DoneWitness is a zero-dependency Python 3.9+ CLI that verifies whether an AI agent's claimed work actually landed in the real target system. It runs deterministic probes against live HTTP endpoints, JSON APIs, files, and test commands, diffs observed reality against the agent's claims, and issues a SHA-256 hashed `receipt.json` (with optional HMAC-SHA256 signing) plus a standalone `receipt.html` report.
